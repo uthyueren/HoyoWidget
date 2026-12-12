@@ -1,0 +1,22 @@
+<Window x:Class="HoyoWidget.UI.CardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:HoyoWidget.UI"
+        Title="HoyoWidget card"
+        WindowStyle="None"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        Topmost="False"
+        UseLayoutRounding="True">
+    <Grid x:Name="Frame" Margin="12">
+        <!-- soft shadow (hidden in glass mode) -->
+        <Border x:Name="Shadow" Margin="2,5,2,-3" CornerRadius="18" Background="#66000000" IsHitTestVisible="False">
+            <Border.Effect>
+                <BlurEffect Radius="14" />
+            </Border.Effect>
+        </Border>
+        <ui:CardView x:Name="View" />
+    </Grid>
+</Window>

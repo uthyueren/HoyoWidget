@@ -1,0 +1,92 @@
+<Window x:Class="HoyoWidget.UI.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="HoyoWidget · Log in to HoYoLAB"
+        Width="1000" Height="760"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource DialogWindow}"
+        Icon="/Assets/app.ico">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource DlgSection}" BorderBrush="{StaticResource DlgSectionBorder}"
+                BorderThickness="0,0,0,1" Padding="24,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="38" Height="38" CornerRadius="10" Background="#33F5B342" VerticalAlignment="Top" Margin="0,0,14,0">
+                    <TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
+                               Foreground="{StaticResource DlgAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="HeaderText" Style="{StaticResource DlgTitle}" FontSize="15" TextWrapping="Wrap"
+                               Text="Log in to HoYoLAB below. This window closes by itself once you're signed in." />
+                    <TextBlock Style="{StaticResource DlgSubtitle}" Margin="0,4,0,0"
+                               Text="HoyoWidget reads only your HoYoLAB login cookies and stores them encrypted on this PC (Windows DPAPI). Your password is never seen or saved." />
+                </StackPanel>
+                <Button x:Name="ModeButton" Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center"
+                        Style="{StaticResource DlgButton}"
+                        Content="Login blocked? Use cookies from your browser" Click="Mode_Click" />
+            </Grid>
+        </Border>
+
+        <Grid>
+            <!-- Mode 1: embedded HoYoLAB login -->
+            <Grid x:Name="WebPanel">
+                <wv2:WebView2 x:Name="Web" />
+                <TextBlock x:Name="ErrorText" Visibility="Collapsed" Margin="24" TextWrapping="Wrap" FontSize="14"
+                           Foreground="{StaticResource DlgText}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Mode 2: paste cookies from a normal browser -->
+            <ScrollViewer x:Name="PastePanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="24,20" MaxWidth="720" HorizontalAlignment="Center">
+                    <Border Style="{StaticResource Section}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8C8;" Style="{StaticResource SectionIcon}" />
+                                <TextBlock Text="Use your browser's HoYoLAB login" Style="{StaticResource SectionHeader}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource RowHint}" FontSize="12.5" Margin="0"
+                                       Text="If HoYoLAB blocks the login above (&quot;Too many requests&quot;), copy two values from a browser where you're already logged in:" />
+                            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="13" LineHeight="24" Foreground="{StaticResource DlgText}">
+                                <Run Text="1.  In your browser (Vivaldi, Chrome, Edge…), open hoyolab.com and make sure you're logged in." /><LineBreak />
+                                <Run Text="2.  Press F12 to open Developer Tools, then go to the Application tab." /><LineBreak />
+                                <Run Text="3.  On the left: Storage → Cookies → https://www.hoyolab.com" /><LineBreak />
+                                <Run Text="4.  Find ltoken_v2 and ltuid_v2 in the Name column. Double-click each Value, copy it, and paste it below." />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Section}">
+                        <StackPanel>
+                            <TextBlock Text="ltoken_v2" Style="{StaticResource RowTitle}" FontWeight="SemiBold" />
+                            <TextBlock Text="Starts with v2_" Style="{StaticResource RowHint}" Margin="0,0,0,6" />
+                            <TextBox x:Name="LtokenBox" FontFamily="Consolas" Style="{StaticResource DlgTextBox}" />
+
+                            <TextBlock Text="ltuid_v2" Style="{StaticResource RowTitle}" FontWeight="SemiBold" Margin="0,14,0,0" />
+                            <TextBlock Text="A number" Style="{StaticResource RowHint}" Margin="0,0,0,6" />
+                            <TextBox x:Name="LtuidBox" FontFamily="Consolas" Style="{StaticResource DlgTextBox}" />
+
+                            <TextBlock Text="ltmid_v2" Style="{StaticResource RowTitle}" FontWeight="SemiBold" Margin="0,14,0,0" />
+                            <TextBlock Text="Optional" Style="{StaticResource RowHint}" Margin="0,0,0,6" />
+                            <TextBox x:Name="LtmidBox" FontFamily="Consolas" Style="{StaticResource DlgTextBox}" />
+
+                            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                <Button x:Name="SaveCookiesButton" Content="Check and save" Style="{StaticResource DlgPrimary}" Click="SaveCookies_Click" />
+                                <TextBlock x:Name="PasteStatus" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="480"
+                                           Foreground="{StaticResource DlgMuted}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource RowHint}" Margin="4,0,4,0"
+                               Text="Never share these values with anyone. They let someone read your HoYoLAB data. Keep the browser session as it is: logging out of HoYoLAB in that browser ends the session, and the widget will ask you to log in again." />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

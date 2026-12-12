@@ -1,0 +1,109 @@
+# HoyoWidget
+
+[![Latest release](https://img.shields.io/github/v/release/uthyueren/HoyoWidget?label=download)](https://github.com/uthyueren/HoyoWidget/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/uthyueren/HoyoWidget/total)](https://github.com/uthyueren/HoyoWidget/releases)
+[![Build](https://github.com/uthyueren/HoyoWidget/actions/workflows/build.yml/badge.svg)](https://github.com/uthyueren/HoyoWidget/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Desktop widgets for your HoYoLAB stats on Windows. See your stamina, dailies and check-ins for
+**Genshin Impact**, **Honkai: Star Rail**, **Zenless Zone Zero** and **Honkai Impact 3rd** at a glance,
+right on your desktop.
+
+<!-- Add a screenshot: save it as docs/screenshot.png and remove the comment markers below.
+![HoyoWidget on the desktop](docs/screenshot.png)
+-->
+
+> **Unofficial fan-made tool.** Not affiliated with, endorsed by or sponsored by HoYoverse / COGNOSPHERE.
+> Game names belong to their owners. HoyoWidget reads HoYoLAB the same way its website does, through
+> unofficial endpoints that can change at any time.
+
+## Features
+- **Stamina at a glance**: Original Resin, Trailblaze Power and Battery Charge with a live countdown and the time it'll be full
+- **Dailies and weeklies**: commissions, Daily Training, engagement, expeditions, weekly bosses and more
+- **Daily check-in**: one click on the card, or turn on automatic check-in
+- **Reminders**: a notification when stamina is almost full, or when dailies aren't done before the reset
+- **Your layout**: one card per game, or a single card with game tabs; Small, Medium or Large; Small cards expand when you hover
+- **Your look**: colour themes, your own HoYoLAB Battle Chronicle art, or any picture; glass effect and animations
+- **Stays out of the way**: sits on the desktop behind your windows, drag and pin anywhere, lives in the system tray
+- **Starts with Windows** and **updates itself**
+
+## Download
+Get the latest version from **[Releases](https://github.com/uthyueren/HoyoWidget/releases/latest)**:
+
+| File | What it is |
+|---|---|
+| `HoyoWidget-win-Setup.exe` | **Recommended.** Installs HoyoWidget, adds it to the Start menu and keeps it up to date |
+| `HoyoWidget-x.y.z-portable.exe` | One file, no install. Doesn't update itself |
+
+Windows may show **"Windows protected your PC"** because the app isn't code-signed yet. Click
+**More info → Run anyway**.
+
+**Requirements:** Windows 10 (1809 or newer) or Windows 11. The login window uses the Microsoft Edge
+WebView2 Runtime, which Windows 11 already has. On Windows 10, install it from
+[Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/) if the login window stays blank.
+
+## Getting started
+1. Start HoyoWidget. A card appears on your desktop and an icon appears in the system tray.
+2. Click **Log in to HoYoLAB** and sign in. Cards for the games linked to your account appear.
+3. In HoYoLAB, open **Battle Chronicle → Privacy settings** and turn on **Real-Time Notes**,
+   otherwise stamina and dailies show as private.
+4. Right-click the tray icon for **Settings**. Use the **⋯** button on a card to customize it.
+
+**Login says "Too many requests"?** HoYoLAB sometimes blocks logins from embedded browsers. Click
+**"Login blocked? Use cookies from your browser"** in the login window and follow the steps there.
+
+## Privacy and security
+- No telemetry, no accounts, no servers of our own. HoyoWidget only talks to HoYoLAB.
+- It keeps only the login cookies needed to read stats and check in, encrypted with Windows DPAPI.
+- **Never share your HoYoLAB cookies** with anyone, including in bug reports.
+
+More detail in [SECURITY.md](SECURITY.md).
+
+## FAQ
+**Can this get my game account banned?**
+HoyoWidget only reads what HoYoLAB's own website and app show you, at a gentle pace (every 15–60
+minutes), and never touches the games. Still, it's unofficial: use it at your own risk.
+
+**Why does a card say "private"?**
+Turn on Real-Time Notes in HoYoLAB's Battle Chronicle privacy settings (see Getting started).
+
+**Where are my settings?**
+`%AppData%\HoyoWidget`. Delete that folder to start fresh.
+
+## Build from source
+Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows.
+```powershell
+git clone https://github.com/uthyueren/HoyoWidget.git
+cd HoyoWidget
+dotnet run --project src/HoyoWidget
+```
+Or double-click `build-and-run.bat`.
+
+### Making a release
+Update `CHANGELOG.md`, then push a version tag. GitHub Actions builds the installer, the portable
+files and the update packages, and publishes the release:
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+`release.bat` builds the same files locally into `dist\` without publishing anything.
+
+### Project layout
+```
+src/HoyoWidget/
+  Program.cs                Velopack hooks, single instance
+  App.xaml(.cs)             Wires cards, tray, settings and data together
+  HoyoLab/Endpoints.cs      All HoYoLAB URLs, act ids and salt (fix HoYoLAB changes here)
+  HoyoLab/HoyoLabClient.cs  HTTP, DS header, JSON parsing
+  Core/                     Settings, encrypted login store, polling, startup, updates, reminders
+  UI/                       Cards, tabbed card, Settings, Customize, Login, styles
+docs/SPEC.md                Original design decisions
+```
+
+## Contributing
+Bug reports and ideas are welcome in [Issues](https://github.com/uthyueren/HoyoWidget/issues).
+Pull requests too: please keep them focused, and test with a real HoYoLAB account.
+
+## License
+[MIT](LICENSE). Game names, HoYoLAB and all game art belong to HoYoverse / COGNOSPHERE.
+HoyoWidget doesn't include any HoYoverse art: card art is downloaded from your own HoYoLAB account.

@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 (first release)
+- Desktop cards for Genshin Impact, Honkai: Star Rail, Zenless Zone Zero and Honkai Impact 3rd
+- Stamina ring with live countdown and "full at" time, dailies, weeklies and profile stats
+- Daily check-in button and optional auto check-in
+- One card per game, or one card with game tabs
+- Themes: colour themes or your HoYoLAB Battle Chronicle art; or your own picture
+- Small / Medium / Large sizes, with Small cards expanding on hover
+- Glass effect, animations, drag and pin
+- Reminders when stamina is nearly full and when dailies aren't done before reset
+- In-app HoYoLAB login, with a paste-cookies fallback if HoYoLAB blocks it
+- Starts with Windows, lives in the system tray, updates itself

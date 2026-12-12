@@ -1,0 +1,57 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Never paste your HoYoLAB cookies (ltoken_v2, ltuid_v2, ...) in an issue.** They work like a password.
+  - type: input
+    id: version
+    attributes:
+      label: HoyoWidget version
+      description: Shown at the bottom of Settings.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Installer (Setup.exe)
+        - Portable exe / zip
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: games
+    attributes:
+      label: Which game cards are affected?
+      multiple: true
+      options:
+        - Genshin Impact
+        - Honkai: Star Rail
+        - Zenless Zone Zero
+        - Honkai Impact 3rd
+        - Not game-specific
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help (hide your UID if you like).
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: error.log
+      description: Paste the end of `%AppData%\HoyoWidget\error.log` if it exists. It doesn't contain your cookies.
+      render: text

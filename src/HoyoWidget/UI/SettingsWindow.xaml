@@ -1,0 +1,193 @@
+<Window x:Class="HoyoWidget.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HoyoWidget Settings"
+        Width="540" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource DialogWindow}"
+        Icon="/Assets/app.ico">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Margin="24,20,24,14">
+            <TextBlock Text="Settings" Style="{StaticResource DlgTitle}" />
+            <TextBlock Text="Account, cards, look and reminders" Style="{StaticResource DlgSubtitle}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,0,24,0">
+            <StackPanel>
+
+                <!-- Account -->
+                <Expander x:Name="AccountSection" Tag="account" Style="{StaticResource SectionExpander}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE77B;" Style="{StaticResource ExpIcon}" />
+                            <TextBlock Text="HoYoLAB account" Style="{StaticResource ExpTitle}" />
+                            <TextBlock x:Name="AccountHint" Style="{StaticResource ExpHint}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="AccountText" Style="{StaticResource RowTitle}" />
+                            <Button x:Name="AccountButton" Grid.Column="1" Style="{StaticResource DlgButton}" Click="Account_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Cards -->
+                <Expander x:Name="CardsSection" Tag="cards" Style="{StaticResource SectionExpander}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A9;" Style="{StaticResource ExpIcon}" />
+                            <TextBlock Text="Cards" Style="{StaticResource ExpTitle}" />
+                            <TextBlock x:Name="CardsHint" Style="{StaticResource ExpHint}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                        <StackPanel x:Name="GamesPanel" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- Look -->
+                <Expander x:Name="LookSection" Tag="look" Style="{StaticResource SectionExpander}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE790;" Style="{StaticResource ExpIcon}" />
+                            <TextBlock Text="Look" Style="{StaticResource ExpTitle}" />
+                            <TextBlock x:Name="LookHint" Style="{StaticResource ExpHint}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                        <TextBlock Text="Layout" Style="{StaticResource RowTitle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <RadioButton x:Name="LayoutSeparate" Content="One card per game" GroupName="layout" Style="{StaticResource Segment}" />
+                            <RadioButton x:Name="LayoutStack" Content="One card with tabs" GroupName="layout" Style="{StaticResource Segment}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <CheckBox x:Name="GlassBox" Style="{StaticResource Switch}">
+                            <StackPanel>
+                                <TextBlock Text="Glass effect" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Blur the desktop behind the cards" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <CheckBox x:Name="AnimBox" Style="{StaticResource Switch}">
+                            <StackPanel>
+                                <TextBlock Text="Animations" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Count-up numbers, fade-in, pulse when full" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Behaviour -->
+                <Expander x:Name="BehaviourSection" Tag="behaviour" Style="{StaticResource SectionExpander}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource ExpIcon}" />
+                            <TextBlock Text="Behaviour" Style="{StaticResource ExpTitle}" />
+                            <TextBlock x:Name="BehaviourHint" Style="{StaticResource ExpHint}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Refresh every" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Minutes between HoYoLAB updates" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="RefreshCombo" Grid.Column="1" Style="{StaticResource DlgCombo}" />
+                        </Grid>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <CheckBox x:Name="AutoCheckInBox" Style="{StaticResource Switch}">
+                            <StackPanel>
+                                <TextBlock Text="Daily check-in" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Check in automatically once a day, after the 00:00 UTC+8 reset" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}">
+                            <TextBlock Text="Start with Windows" Style="{StaticResource RowTitle}" />
+                        </CheckBox>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Reminders -->
+                <Expander x:Name="RemindersSection" Tag="reminders" Style="{StaticResource SectionExpander}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA8F;" Style="{StaticResource ExpIcon}" />
+                            <TextBlock Text="Reminders" Style="{StaticResource ExpTitle}" />
+                            <TextBlock x:Name="RemindersHint" Style="{StaticResource ExpHint}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Stamina almost full" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Minutes before full (also tells you when it's full)" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="StaminaMinutesCombo" Grid.Column="1" Style="{StaticResource DlgCombo}" Margin="8,0,12,0" />
+                            <CheckBox x:Name="NotifyStaminaBox" Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Dailies not done" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Hours before the daily reset" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                            <ComboBox x:Name="DailiesHoursCombo" Grid.Column="1" Style="{StaticResource DlgCombo}" Margin="8,0,12,0" />
+                            <CheckBox x:Name="NotifyDailiesBox" Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Expander>
+
+                <!-- About -->
+                <Border Style="{StaticResource Section}" Background="Transparent">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource RowHint}" Margin="0">
+                            HoyoWidget is an unofficial fan-made tool. It is not affiliated with, endorsed by or sponsored by
+                            HoYoverse / COGNOSPHERE. Game names and HoYoLAB card art belong to their owners. HoYoLAB data is read
+                            through unofficial endpoints that can change at any time.
+                        </TextBlock>
+                        <TextBlock x:Name="VersionText" Style="{StaticResource RowHint}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer: Cancel left, Apply + Save right -->
+        <Border Grid.Row="2" Background="{StaticResource DlgSection}" BorderBrush="{StaticResource DlgSectionBorder}" BorderThickness="0,1,0,0" Padding="24,14">
+            <Grid>
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource DlgButton}" HorizontalAlignment="Left" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="ApplyButton" Content="Apply" Style="{StaticResource DlgButton}" Click="Apply_Click" IsEnabled="False" />
+                    <Button Content="Save" IsDefault="True" Style="{StaticResource DlgPrimary}" Margin="8,0,0,0" Click="Save_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

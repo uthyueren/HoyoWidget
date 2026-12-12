@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature and why it would help you.
+    validations:
+      required: true
+  - type: dropdown
+    id: games
+    attributes:
+      label: Which games does it involve?
+      multiple: true
+      options:
+        - Genshin Impact
+        - Honkai: Star Rail
+        - Zenless Zone Zero
+        - Honkai Impact 3rd
+        - All / not game-specific

@@ -1,0 +1,58 @@
+# Push a tag like v0.1.0 to build and publish a release:
+#   git tag v0.1.0
+#   git push origin v0.1.0
+# Produces the installer (with auto-update), a portable zip and a single portable exe.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Version from tag
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}'.TrimStart('v')
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Publish (installer files)
+        run: dotnet publish src/HoyoWidget -c Release -r win-x64 --self-contained true -p:Version=${{ env.VERSION }} -p:DebugType=none -o publish/installer
+
+      - name: Publish (portable single file)
+        run: dotnet publish src/HoyoWidget -c Release -r win-x64 --self-contained true -p:Version=${{ env.VERSION }} -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish/portable
+
+      # Must match the Velopack package version in HoyoWidget.csproj.
+      - name: Install Velopack tool
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      # Lets Velopack build small "delta" updates from the previous release. Fails harmlessly on the first release.
+      - name: Download previous release
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o dist
+
+      - name: Pack installer
+        run: vpk pack --packId HoyoWidget --packVersion ${{ env.VERSION }} --packDir publish/installer --mainExe HoyoWidget.exe --packTitle HoyoWidget --icon src/HoyoWidget/Assets/app.ico -o dist
+
+      - name: Publish GitHub release
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o dist --publish --releaseName "HoyoWidget ${{ env.VERSION }}" --tag ${{ github.ref_name }}
+
+      - name: Attach portable exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $name = "HoyoWidget-${{ env.VERSION }}-portable.exe"
+          Copy-Item publish/portable/HoyoWidget.exe $name
+          gh release upload ${{ github.ref_name }} $name --clobber
