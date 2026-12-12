@@ -4,6 +4,7 @@
 [![Downloads](https://img.shields.io/github/downloads/uthyueren/HoyoWidget/total)](https://github.com/uthyueren/HoyoWidget/releases)
 [![Build](https://github.com/uthyueren/HoyoWidget/actions/workflows/build.yml/badge.svg)](https://github.com/uthyueren/HoyoWidget/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/uthmannn_)
 
 Desktop widgets for your HoYoLAB stats on Windows. See your stamina, dailies and check-ins for
 **Genshin Impact**, **Honkai: Star Rail**, **Zenless Zone Zero** and **Honkai Impact 3rd** at a glance,
@@ -99,6 +100,11 @@ src/HoyoWidget/
   UI/                       Cards, tabbed card, Settings, Customize, Login, styles
 docs/SPEC.md                Original design decisions
 ```
+
+## Support
+HoyoWidget is free and always will be. If it saves you a few alt-tabs and you'd like to say thanks,
+you can buy me a coffee on **[Ko-fi](https://ko-fi.com/uthmannn_)** ☕
+Starring the repository and reporting bugs help a lot too.
 
 ## Contributing
 Bug reports and ideas are welcome in [Issues](https://github.com/uthyueren/HoyoWidget/issues).
