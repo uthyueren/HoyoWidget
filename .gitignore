@@ -495,3 +495,6 @@ publish.bat
 push-to-github.bat
 publish-release.bat
 GITHUB-SETUP.txt
+
+# Files handed over by Claude
+Claude outputs/
