@@ -171,6 +171,11 @@ namespace HoyoWidget.HoyoLab
         public const string Check = "";
         public const string Clock = "";
         public const string Calendar = "";
+        public const string Trophy = "\uE7C1";
+        public const string Sync = "\uE895";
+        public const string Battery = "\uE83F";
+        public const string Video = "\uE714";
+        public const string Star = "\uE734";
     }
 
     public sealed class GameNotes
@@ -185,6 +190,32 @@ namespace HoyoWidget.HoyoLab
         public StaminaInfo? Stamina { get; }
         public IReadOnlyList<NoteLine> Lines { get; }
         public DateTimeOffset FetchedAt { get; }
+    }
+
+    /// <summary>One endgame mode (Spiral Abyss, Memory of Chaos, Shiyu Defense, ...) for the current period.</summary>
+    public sealed class EndgameInfo
+    {
+        public EndgameInfo(string name, string progress, DateTimeOffset? endsAt, bool complete, bool unlocked = true)
+        {
+            Name = name;
+            Progress = progress;
+            EndsAt = endsAt;
+            Complete = complete;
+            Unlocked = unlocked;
+        }
+
+        public string Name { get; }
+
+        /// <summary>Short result for this period, e.g. "36★ · 12-3" or "Not attempted".</summary>
+        public string Progress { get; }
+
+        /// <summary>When this period ends and the mode resets (null if HoYoLAB didn't say).</summary>
+        public DateTimeOffset? EndsAt { get; }
+
+        /// <summary>All rewards for this period earned (full stars / top rating).</summary>
+        public bool Complete { get; }
+
+        public bool Unlocked { get; }
     }
 
     public sealed class CheckInStatus

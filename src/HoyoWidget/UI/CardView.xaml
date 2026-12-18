@@ -222,6 +222,31 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- Endgame modes with reset countdowns (Medium/Large) -->
+            <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowEndgame, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="ENDGAME" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,2" />
+                <ItemsControl ItemsSource="{Binding EndgameRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,3" Background="Transparent" ToolTip="{Binding ToolTip}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           Foreground="{Binding IconBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                                    <TextBlock Text="{Binding Progress}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding LeftText}" Style="{StaticResource Body}" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
             <!-- Check-in (Small) -->
             <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" Style="{StaticResource Small}"
                        Visibility="{Binding ShowSmallCheckIn, Converter={StaticResource BoolToVis}}">

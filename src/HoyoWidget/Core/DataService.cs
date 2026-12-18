@@ -13,6 +13,10 @@ namespace HoyoWidget.Core
         public GameKind Game { get; }
         public GameAccount? Account { get; set; }
         public GameNotes? Notes { get; set; }
+
+        /// <summary>Endgame modes for the current period (fetched at most every few hours).</summary>
+        public IReadOnlyList<EndgameInfo>? Endgame { get; set; }
+        public DateTimeOffset? EndgameFetchedAt { get; set; }
         public CheckInStatus? CheckIn { get; set; }
         public string? Error { get; set; }
         public HoyoLabErrorKind? ErrorKind { get; set; }
@@ -58,6 +62,8 @@ namespace HoyoWidget.Core
             {
                 s.Account = null;
                 s.Notes = null;
+                s.Endgame = null;
+                s.EndgameFetchedAt = null;
                 s.CheckIn = null;
                 s.Error = null;
                 s.ErrorKind = null;
@@ -120,7 +126,7 @@ namespace HoyoWidget.Core
                 foreach (var game in GameInfo.All)
                 {
                     ct.ThrowIfCancellationRequested();
-                    await RefreshGameCoreAsync(client, _states[game], ct).ConfigureAwait(true);
+                    await RefreshGameCoreAsync(client, _states[game], manual: false, ct).ConfigureAwait(true);
                 }
 
                 if (_settings.AutoCheckIn) await AutoCheckInAsync(client, ct).ConfigureAwait(true);
@@ -148,7 +154,7 @@ namespace HoyoWidget.Core
             Changed?.Invoke(game);
             try
             {
-                await RefreshGameCoreAsync(client, state, ct).ConfigureAwait(true);
+                await RefreshGameCoreAsync(client, state, manual: true, ct).ConfigureAwait(true);
             }
             finally
             {
@@ -157,7 +163,11 @@ namespace HoyoWidget.Core
             }
         }
 
-        private async Task RefreshGameCoreAsync(HoyoLabClient client, GameState state, CancellationToken ct)
+        /// <summary>Endgame results change slowly: refresh them every 3 hours, or after 10 minutes on a manual refresh.</summary>
+        private static readonly TimeSpan EndgameInterval = TimeSpan.FromHours(3);
+        private static readonly TimeSpan EndgameManualInterval = TimeSpan.FromMinutes(10);
+
+        private async Task RefreshGameCoreAsync(HoyoLabClient client, GameState state, bool manual, CancellationToken ct)
         {
             if (state.Account == null) return;
             try
@@ -167,6 +177,13 @@ namespace HoyoWidget.Core
                     state.Notes = await client.GetNotesAsync(state.Account, ct).ConfigureAwait(true);
                 }
                 state.CheckIn = await client.GetCheckInAsync(state.Game, ct).ConfigureAwait(true);
+
+                var age = DateTimeOffset.Now - (state.EndgameFetchedAt ?? DateTimeOffset.MinValue);
+                if (GameInfo.HasNotes(state.Game) && (state.Endgame == null || age > (manual ? EndgameManualInterval : EndgameInterval)))
+                {
+                    state.Endgame = await client.GetEndgameAsync(state.Account, ct).ConfigureAwait(true);
+                    state.EndgameFetchedAt = DateTimeOffset.Now;
+                }
                 state.Error = null;
                 state.ErrorKind = null;
                 state.LastSuccess = DateTimeOffset.Now;

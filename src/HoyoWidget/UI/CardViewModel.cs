@@ -47,6 +47,9 @@ namespace HoyoWidget.UI
 
         public ObservableCollection<NoteLine> PendingLines { get; } = new ObservableCollection<NoteLine>();
         public ObservableCollection<NoteLine> DoneLines { get; } = new ObservableCollection<NoteLine>();
+
+        /// <summary>Endgame modes (Spiral Abyss, Memory of Chaos, Shiyu Defense, ...) with reset countdowns.</summary>
+        public ObservableCollection<EndgameRow> EndgameRows { get; } = new ObservableCollection<EndgameRow>();
         public ObservableCollection<StatItem> Stats { get; } = new ObservableCollection<StatItem>();
 
         // ================= size =================
@@ -90,6 +93,7 @@ namespace HoyoWidget.UI
             Raise(nameof(ShowSmallStamina));
             Raise(nameof(ShowDetailStamina));
             Raise(nameof(ShowLines));
+            Raise(nameof(ShowEndgame));
             Raise(nameof(ShowCheckInRow));
             Raise(nameof(ShowProfileSection));
             Raise(nameof(ShowSmallCheckIn));
@@ -171,6 +175,7 @@ namespace HoyoWidget.UI
         public bool ShowSmallStamina => HasStamina && IsSmall;
         public bool ShowDetailStamina => HasStamina && ShowDetails;
         public bool ShowLines => HasContent && ShowDetails && (PendingLines.Count + DoneLines.Count) > 0;
+        public bool ShowEndgame => HasContent && ShowDetails && EndgameRows.Count > 0;
         public bool ShowCheckInRow => HasContent && ShowDetails && _state?.CheckIn != null && !_state.CheckIn.IsSigned;
         public bool ShowSmallCheckIn => HasContent && IsSmall && _state?.CheckIn != null;
         public bool ShowProfileSection => HasContent && ShowProfile && Stats.Count > 0;
@@ -249,6 +254,16 @@ namespace HoyoWidget.UI
             }
             if (state.CheckIn != null && state.CheckIn.IsSigned)
                 DoneLines.Add(new NoteLine("Checked in · day " + state.CheckIn.TotalDays, string.Empty, true, Glyphs.Calendar));
+            EndgameRows.Clear();
+            if (state.Endgame != null)
+            {
+                var good = (Brush)Application.Current.FindResource("GoodBrush");
+                foreach (var e in state.Endgame)
+                {
+                    if (!e.Unlocked) continue;
+                    EndgameRows.Add(new EndgameRow(e, e.Complete ? good : AccentBrush));
+                }
+            }
             Stats.Clear();
             if (state.Account != null)
             {
@@ -315,6 +330,7 @@ namespace HoyoWidget.UI
                 ResetText = "Daily reset in " + Duration(ServerTime.NextReset(now, acct.Region) - now);
                 Raise(nameof(ResetText));
             }
+            foreach (var row in EndgameRows) row.Tick(now);
 
             UpdateStatus(now);
         }
@@ -381,5 +397,53 @@ namespace HoyoWidget.UI
 
         private void Raise([CallerMemberName] string? name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    /// <summary>One endgame line on a card; its "resets in" text counts down every tick.</summary>
+    public sealed class EndgameRow : INotifyPropertyChanged
+    {
+        private readonly DateTimeOffset? _endsAt;
+
+        public EndgameRow(EndgameInfo info, Brush iconBrush)
+        {
+            Name = info.Name;
+            Progress = info.Progress;
+            Complete = info.Complete;
+            Icon = info.Complete ? "\uE73E" : Glyphs.Trophy;
+            IconBrush = iconBrush;
+            _endsAt = info.EndsAt;
+            Tick(DateTimeOffset.Now);
+        }
+
+        public string Name { get; }
+        public string Progress { get; }
+        public bool Complete { get; }
+        public string Icon { get; }
+        public Brush IconBrush { get; }
+
+        /// <summary>"· 12d" until this mode resets, empty when unknown.</summary>
+        public string LeftText { get; private set; } = string.Empty;
+
+        public string ToolTip => Name + ": " + Progress + (_endsAt.HasValue ? "\nResets " + _endsAt.Value.ToLocalTime().ToString("ddd d MMM, HH:mm", CultureInfo.CurrentCulture) : string.Empty);
+
+        public void Tick(DateTimeOffset now)
+        {
+            string text = string.Empty;
+            if (_endsAt.HasValue)
+            {
+                var left = _endsAt.Value - now;
+                text = left <= TimeSpan.Zero ? "· resetting"
+                     : left.TotalDays >= 1 ? "· " + (int)left.TotalDays + "d"
+                     : left.TotalHours >= 1 ? "· " + (int)left.TotalHours + "h"
+                     : "· <1h";
+            }
+            if (text != LeftText)
+            {
+                LeftText = text;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LeftText)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

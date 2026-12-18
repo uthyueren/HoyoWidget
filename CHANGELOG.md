@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1
+- New **Endgame** section on Medium and Large cards (and Small cards on hover), with stars, best result and a countdown to the next reset:
+  - Genshin Impact: Spiral Abyss, Imaginarium Theater, Stygian Onslaught
+  - Honkai: Star Rail: Memory of Chaos, Pure Fiction, Apocalyptic Shadow
+  - Zenless Zone Zero: Shiyu Defense, Deadly Assault
+- More real-time notes:
+  - Genshin Impact: Parametric Transformer cooldown
+  - Honkai: Star Rail: Simulated Universe and Divergent Universe weekly points, Reserved Trailblaze Power
+  - Zenless Zone Zero: video store revenue, Ridu Weekly points, Bounty Commissions, Investigation Points
+- Endgame data refreshes every 3 hours (or on a manual refresh) to keep requests to HoYoLAB low
+
 ## 0.1.0 (first release)
 - Desktop cards for Genshin Impact, Honkai: Star Rail, Zenless Zone Zero and Honkai Impact 3rd
 - Stamina ring with live countdown and "full at" time, dailies, weeklies and profile stats

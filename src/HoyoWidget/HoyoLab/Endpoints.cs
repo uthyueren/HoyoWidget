@@ -32,6 +32,11 @@ namespace HoyoWidget.HoyoLab
         public const string ZzzNotes =
             "https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/note?server={0}&role_id={1}";
 
+        // Battle Chronicle bases for the endgame modes. Query: server + role_id (ZZZ Deadly Assault: region + uid).
+        public const string GenshinRecord = "https://bbs-api-os.hoyolab.com/game_record/genshin/api/";
+        public const string StarRailRecord = "https://bbs-api-os.hoyolab.com/game_record/hkrpg/api/";
+        public const string ZzzRecord = "https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/";
+
         public static CheckInEndpoint CheckIn(GameKind game)
         {
             switch (game)

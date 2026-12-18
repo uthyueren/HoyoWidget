@@ -148,6 +148,21 @@ namespace HoyoWidget.HoyoLab
             {
                 lines[1] = new NoteLine("Expeditions", expFinished + "/" + expCur + " back (" + (expMax - expCur) + " free)", false, Glyphs.MapPin);
             }
+
+            // Parametric Transformer (only once the player has it).
+            if (d.TryGetProperty("transformer", out var tf) && Bool(tf, "obtained"))
+            {
+                bool ready = false;
+                TimeSpan left = TimeSpan.Zero;
+                if (tf.TryGetProperty("recovery_time", out var rt))
+                {
+                    ready = Bool(rt, "reached");
+                    left = new TimeSpan(Int(rt, "Day"), Int(rt, "Hour"), Int(rt, "Minute"), Int(rt, "Second"));
+                }
+                lines.Add(ready
+                    ? new NoteLine("Parametric Transformer", "Ready", false, Glyphs.Sync)
+                    : new NoteLine("Transformer in " + ShortSpan(left), string.Empty, true, Glyphs.Sync)); // pills show the label only
+            }
             return new GameNotes(stamina, lines, now);
         }
 
@@ -169,6 +184,32 @@ namespace HoyoWidget.HoyoLab
                 new NoteLine("Assignments", asg + "/" + asgMax + " running", asgMax > 0 && asg >= asgMax, Glyphs.Library),
                 new NoteLine("Echo of War", cocoonLeft + "/" + cocoonMax + " left", cocoonLeft == 0, Glyphs.Flag),
             });
+
+            // Simulated Universe weekly points (rewards Stellar Jade every week).
+            int su = Int(d, "current_rogue_score"), suMax = Int(d, "max_rogue_score");
+            if (suMax > 0)
+                lines.Add(new NoteLine("Simulated Universe", su.ToString("N0", CultureInfo.InvariantCulture) + "/" + suMax.ToString("N0", CultureInfo.InvariantCulture),
+                    su >= suMax, Glyphs.Star));
+
+            // Reserved Trailblaze Power: only worth a line when it's full (overflow is being wasted).
+            // Divergent Universe weekly points (once unlocked).
+            if (Bool(d, "rogue_tourn_weekly_unlocked"))
+            {
+                int du = Int(d, "rogue_tourn_weekly_cur"), duMax = Int(d, "rogue_tourn_weekly_max");
+                if (duMax > 0)
+                    lines.Add(new NoteLine("Divergent Universe", du.ToString("N0", CultureInfo.InvariantCulture) + "/" + duMax.ToString("N0", CultureInfo.InvariantCulture),
+                        du >= duMax, Glyphs.Star));
+            }
+
+            if (Int(d, "current_reserve_stamina") > 0)
+            {
+                int reserve = Int(d, "current_reserve_stamina");
+                bool full = Bool(d, "is_reserve_stamina_full");
+                var amount = reserve.ToString("N0", CultureInfo.InvariantCulture);
+                lines.Add(full
+                    ? new NoteLine("Reserved Power full", amount, false, Glyphs.Battery)
+                    : new NoteLine("Reserved Power " + amount, string.Empty, true, Glyphs.Battery));
+            }
             return new GameNotes(stamina, lines, now);
         }
 
@@ -198,7 +239,257 @@ namespace HoyoWidget.HoyoLab
                 bool signed = string.Equals(card, "CardSignDone", StringComparison.OrdinalIgnoreCase);
                 lines.Add(new NoteLine("Scratch Card", signed ? "Done" : "Not done", signed, Glyphs.Tag));
             }
+
+            // Random Play video store.
+            if (d.TryGetProperty("vhs_sale", out var vhs))
+            {
+                var state = Str(vhs, "sale_state");
+                if (state.Length > 0)
+                {
+                    if (state.EndsWith("Done", StringComparison.OrdinalIgnoreCase))
+                        lines.Add(new NoteLine("Video Store", "Collect revenue", false, Glyphs.Video));
+                    else if (state.EndsWith("Doing", StringComparison.OrdinalIgnoreCase))
+                        lines.Add(new NoteLine("Video Store open", string.Empty, true, Glyphs.Video));
+                    // "SaleStateNo" is also what locked accounts get, so it isn't shown.
+                }
+            }
+
+            // Ridu Weekly points.
+            if (d.TryGetProperty("weekly_task", out var wk) && wk.ValueKind == JsonValueKind.Object)
+            {
+                int cur = Int(wk, "cur_point"), max = Int(wk, "max_point");
+                if (max > 0) lines.Add(new NoteLine("Ridu Weekly", cur + "/" + max, cur >= max, Glyphs.Star));
+            }
+
+            // Hollow Zero bounty commissions.
+            if (d.TryGetProperty("bounty_commission", out var bc) && bc.ValueKind == JsonValueKind.Object)
+            {
+                int cur = Int(bc, "num"), max = Int(bc, "total");
+                if (max > 0) lines.Add(new NoteLine("Bounty Commission", cur + "/" + max, cur >= max, Glyphs.Flag));
+            }
+
+            // Investigation points (Hollow Zero weekly).
+            if (d.TryGetProperty("survey_points", out var sp) && sp.ValueKind == JsonValueKind.Object && !Bool(sp, "is_max_level"))
+            {
+                int cur = Int(sp, "num"), max = Int(sp, "total");
+                if (max > 0) lines.Add(new NoteLine("Investigation Points", cur.ToString("N0", CultureInfo.InvariantCulture) + "/" + max.ToString("N0", CultureInfo.InvariantCulture),
+                    cur >= max, Glyphs.MapPin));
+            }
             return new GameNotes(stamina, lines, now);
+        }
+
+        // ---------------- Endgame modes ----------------
+
+        /// <summary>
+        /// Current-period results for each endgame mode. A mode that fails to load is skipped so the
+        /// others still show; returns an empty list for games without endgame data here.
+        /// </summary>
+        public async Task<IReadOnlyList<EndgameInfo>> GetEndgameAsync(GameAccount account, CancellationToken ct)
+        {
+            var list = new List<EndgameInfo>();
+            var offset = ServerTime.Offset(account.Region);
+            string q = "server=" + Uri.EscapeDataString(account.Region) + "&role_id=" + Uri.EscapeDataString(account.Uid);
+
+            async Task Try(string url, Func<JsonElement, EndgameInfo?> parse)
+            {
+                try
+                {
+                    var data = await SendAsync(HttpMethod.Get, url, useDs: true, signGame: null, jsonBody: null, ct).ConfigureAwait(true);
+                    var info = parse(data);
+                    if (info != null) list.Add(info);
+                }
+                catch (HoyoLabException ex) when (ex.Kind != HoyoLabErrorKind.NotLoggedIn)
+                {
+                    // That mode isn't available (locked, changed or rate limited): show the rest.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Unexpected shape (e.g. no data): skip this mode.
+                }
+            }
+
+            switch (account.Game)
+            {
+                case GameKind.Genshin:
+                    await Try(Endpoints.GenshinRecord + "spiralAbyss?schedule_type=1&" + q, d => ParseSpiralAbyss(d, offset)).ConfigureAwait(true);
+                    await Try(Endpoints.GenshinRecord + "role_combat?need_detail=false&" + q, d => ParseTheater(d, offset)).ConfigureAwait(true);
+                    await Try(Endpoints.GenshinRecord + "hard_challenge?need_detail=false&" + q, d => ParseStygian(d, offset)).ConfigureAwait(true);
+                    break;
+                case GameKind.StarRail:
+                    await Try(Endpoints.StarRailRecord + "challenge?schedule_type=1&need_all=false&" + q, d => ParseHsrChallenge(d, "Memory of Chaos", 36, offset)).ConfigureAwait(true);
+                    await Try(Endpoints.StarRailRecord + "challenge_story?schedule_type=1&need_all=false&" + q, d => ParseHsrChallenge(d, "Pure Fiction", 12, offset)).ConfigureAwait(true);
+                    await Try(Endpoints.StarRailRecord + "challenge_boss?schedule_type=1&need_all=false&" + q, d => ParseHsrChallenge(d, "Apocalyptic Shadow", 12, offset)).ConfigureAwait(true);
+                    break;
+                case GameKind.Zzz:
+                    await Try(Endpoints.ZzzRecord + "hadal_info_v2?schedule_type=1&" + q, d => ParseShiyu(d, offset)).ConfigureAwait(true);
+                    await Try(Endpoints.ZzzRecord + "hadal_mem_detail_v2?schedule_type=1&region=" + Uri.EscapeDataString(account.Region)
+                              + "&uid=" + Uri.EscapeDataString(account.Uid), d => ParseDeadlyAssault(d, offset)).ConfigureAwait(true);
+                    break;
+            }
+            return list;
+        }
+
+        internal static EndgameInfo? ParseSpiralAbyss(JsonElement d, TimeSpan offset)
+        {
+            var ends = FindTime(d, offset, "end_time");
+            if (d.TryGetProperty("is_unlock", out _) && !Bool(d, "is_unlock")) return new EndgameInfo("Spiral Abyss", "Locked", ends, false, unlocked: false);
+            int stars = Int(d, "total_star");
+            var floor = Str(d, "max_floor");
+            bool tried = Int(d, "total_battle_times") > 0 || stars > 0;
+            return new EndgameInfo("Spiral Abyss", tried ? stars + "/36★" + (floor.Length > 0 && floor != "0-0" ? " · " + floor : string.Empty) : "Not attempted",
+                ends, stars >= 36);
+        }
+
+        internal static EndgameInfo? ParseTheater(JsonElement d, TimeSpan offset)
+        {
+            if (d.TryGetProperty("is_unlock", out _) && !Bool(d, "is_unlock")) return new EndgameInfo("Imaginarium Theater", "Locked", null, false, unlocked: false);
+            var cur = CurrentSeason(d, "data", offset, out var opensAt);
+            if (cur.ValueKind != JsonValueKind.Object)
+                return opensAt.HasValue ? new EndgameInfo("Imaginarium Theater", "Opens " + opensAt.Value.ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture), null, false) : null;
+            var ends = FindTime(cur, offset, "end_time", "end_date_time");
+            if (cur.TryGetProperty("has_data", out _) && !Bool(cur, "has_data"))
+                return new EndgameInfo("Imaginarium Theater", "Not attempted", ends, false);
+            var stat = cur.TryGetProperty("stat", out var st) ? st : default;
+            int act = Int(stat, "max_round_id"), medals = Int(stat, "medal_num");
+            return new EndgameInfo("Imaginarium Theater", "Act " + act + (medals > 0 ? " · " + medals + "★" : string.Empty), ends, false);
+        }
+
+        internal static EndgameInfo? ParseStygian(JsonElement d, TimeSpan offset)
+        {
+            if (d.TryGetProperty("is_unlock", out _) && !Bool(d, "is_unlock")) return new EndgameInfo("Stygian Onslaught", "Locked", null, false, unlocked: false);
+            var cur = CurrentSeason(d, "data", offset, out var opensAt);
+            if (cur.ValueKind != JsonValueKind.Object)
+                return opensAt.HasValue ? new EndgameInfo("Stygian Onslaught", "Opens " + opensAt.Value.ToLocalTime().ToString("d MMM", CultureInfo.CurrentCulture), null, false) : null;
+            var ends = FindTime(cur, offset, "end_time", "end_date_time");
+            var best = cur.TryGetProperty("single", out var single) ? FindFirst(single, "best") : FindFirst(cur, "best");
+            int diff = Int(best, "difficulty"), secs = Int(best, "second");
+            if (diff <= 0) return new EndgameInfo("Stygian Onslaught", "Not attempted", ends, false);
+            return new EndgameInfo("Stygian Onslaught", "Difficulty " + diff + (secs > 0 ? " · " + secs + "s" : string.Empty), ends, false);
+        }
+
+        internal static EndgameInfo? ParseHsrChallenge(JsonElement d, string name, int maxStars, TimeSpan offset)
+        {
+            var ends = FindTime(FirstOfArray(d, "groups"), offset, "end_time") ?? FindTime(d, offset, "end_time");
+            if (d.TryGetProperty("has_data", out _) && !Bool(d, "has_data")) return new EndgameInfo(name, "Not attempted", ends, false);
+            int stars = Int(d, "star_num");
+            return new EndgameInfo(name, stars + "/" + maxStars + "★", ends, stars >= maxStars);
+        }
+
+        internal static EndgameInfo? ParseShiyu(JsonElement d, TimeSpan offset)
+        {
+            var info = d.TryGetProperty("hadal_info_v2", out var v2) ? v2 : d;
+            if (info.ValueKind != JsonValueKind.Object || Int(info, "zone_id") == 0)
+                return new EndgameInfo("Shiyu Defense", "Locked", null, false, unlocked: false);
+            var ends = FindTime(info, offset, "hadal_end_time", "end_time");
+            var brief = FindFirst(info, "brief");
+            var rating = Str(brief, "rating");
+            int score = Int(brief, "score");
+            if (rating.Length == 0 && score == 0) return new EndgameInfo("Shiyu Defense", "Not attempted", ends, false);
+            return new EndgameInfo("Shiyu Defense", (rating.Length > 0 ? "Rank " + rating : string.Empty)
+                + (score > 0 ? (rating.Length > 0 ? " · " : string.Empty) + score.ToString("N0", CultureInfo.InvariantCulture) : string.Empty),
+                ends, string.Equals(rating, "S+", StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static EndgameInfo? ParseDeadlyAssault(JsonElement d, TimeSpan offset)
+        {
+            var ends = FindTime(d, offset, "end_time");
+            if (d.TryGetProperty("has_data", out _) && !Bool(d, "has_data")) return new EndgameInfo("Deadly Assault", "Not attempted", ends, false);
+            int stars = Int(d, "total_star"), score = Int(d, "total_score");
+            return new EndgameInfo("Deadly Assault", stars + "/9★" + (score > 0 ? " · " + score.ToString("N0", CultureInfo.InvariantCulture) : string.Empty),
+                ends, stars >= 9);
+        }
+
+        // ---- helpers for nested / differently-shaped HoYoLAB answers
+
+        /// <summary>
+        /// HoYoLAB lists seasons newest first, which can be one that hasn't started yet. Returns the
+        /// season running now (or default), and when the next one opens if none is running.
+        /// </summary>
+        private static JsonElement CurrentSeason(JsonElement e, string name, TimeSpan offset, out DateTimeOffset? opensAt)
+        {
+            opensAt = null;
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(name, out var a) || a.ValueKind != JsonValueKind.Array) return default;
+            var now = DateTimeOffset.Now;
+            foreach (var x in a.EnumerateArray())
+            {
+                var start = FindTime(x, offset, "start_time", "start_date_time");
+                var end = FindTime(x, offset, "end_time", "end_date_time");
+                if (start.HasValue && start.Value > now)
+                {
+                    if (!opensAt.HasValue || start.Value < opensAt.Value) opensAt = start;
+                    continue;
+                }
+                if (end.HasValue && end.Value <= now) continue;
+                return x;
+            }
+            return default;
+        }
+
+        private static JsonElement FirstOfArray(JsonElement e, string name)
+        {
+            if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array)
+                foreach (var x in a.EnumerateArray()) return x;
+            return default;
+        }
+
+        /// <summary>Depth-first search for the first property with this name.</summary>
+        internal static JsonElement FindFirst(JsonElement e, string name, int depth = 0)
+        {
+            if (depth > 6) return default;
+            if (e.ValueKind == JsonValueKind.Object)
+            {
+                if (e.TryGetProperty(name, out var v)) return v;
+                foreach (var p in e.EnumerateObject())
+                {
+                    var r = FindFirst(p.Value, name, depth + 1);
+                    if (r.ValueKind != JsonValueKind.Undefined) return r;
+                }
+            }
+            else if (e.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var x in e.EnumerateArray())
+                {
+                    var r = FindFirst(x, name, depth + 1);
+                    if (r.ValueKind != JsonValueKind.Undefined) return r;
+                }
+            }
+            return default;
+        }
+
+        /// <summary>
+        /// Reads a time HoYoLAB gives either as unix seconds (number or string) or as
+        /// {year, month, day, hour, minute, second} in server time.
+        /// </summary>
+        internal static DateTimeOffset? FindTime(JsonElement e, TimeSpan serverOffset, params string[] names)
+        {
+            foreach (var n in names)
+            {
+                var v = FindFirst(e, n);
+                if (v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var secs) && secs > 1_000_000_000)
+                    return DateTimeOffset.FromUnixTimeSeconds(secs);
+                if (v.ValueKind == JsonValueKind.String && long.TryParse(v.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var s2) && s2 > 1_000_000_000)
+                    return DateTimeOffset.FromUnixTimeSeconds(s2);
+                if (v.ValueKind == JsonValueKind.Object && Int(v, "year") > 2000)
+                {
+                    try
+                    {
+                        return new DateTimeOffset(Int(v, "year"), Int(v, "month"), Int(v, "day"),
+                            Int(v, "hour"), Int(v, "minute"), Int(v, "second"), serverOffset);
+                    }
+                    catch (ArgumentOutOfRangeException)
+                    {
+                        // malformed date
+                    }
+                }
+            }
+            return null;
+        }
+
+        internal static string ShortSpan(TimeSpan t)
+        {
+            if (t.TotalDays >= 1) return (int)t.TotalDays + "d " + t.Hours + "h";
+            if (t.TotalHours >= 1) return (int)t.TotalHours + "h " + t.Minutes + "m";
+            return Math.Max(1, (int)Math.Ceiling(t.TotalMinutes)) + "m";
         }
 
         // ---------------- Daily check-in ----------------
@@ -298,10 +589,38 @@ namespace HoyoWidget.HoyoLab
                         throw new HoyoLabException(HoyoLabException.Classify(retcode), retcode,
                             string.IsNullOrEmpty(msg) ? "HoYoLAB error " + retcode : msg + " (" + retcode + ")");
                     }
-                    return root.TryGetProperty("data", out var data) ? data.Clone() : default;
+                    var result = root.TryGetProperty("data", out var data) ? data.Clone() : default;
+#if DEBUG
+                    DebugDump(url, root);
+#endif
+                    return result;
                 }
             }
         }
+
+#if DEBUG
+        /// <summary>
+        /// Development builds only: saves each HoYoLAB answer to %AppData%\HoyoWidget\debug so new
+        /// fields can be checked against real data. Release builds never write these.
+        /// </summary>
+        private static void DebugDump(string url, JsonElement root)
+        {
+            try
+            {
+                var u = new Uri(url);
+                var name = u.AbsolutePath.Trim('/').Replace('/', '_');
+                if (name.Length > 80) name = name.Substring(name.Length - 80);
+                var dir = System.IO.Path.Combine(HoyoWidget.Core.AppPaths.DataDir, "debug");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, name + ".json"),
+                    JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch (Exception)
+            {
+                // debugging aid only
+            }
+        }
+#endif
 
         internal static string CreateDs()
         {
