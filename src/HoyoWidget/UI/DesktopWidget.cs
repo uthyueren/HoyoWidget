@@ -31,7 +31,10 @@ namespace HoyoWidget.UI
                 if (_glass) NativeMethods.EnableGlass(hwnd);
                 NativeMethods.SendToBottom(hwnd);
             };
-            window.Activated += (_, __) => NativeMethods.SendToBottom(new WindowInteropHelper(window).Handle);
+            window.Activated += (_, __) =>
+            {
+                if (!IsRaised) NativeMethods.SendToBottom(new WindowInteropHelper(window).Handle);
+            };
             window.IsVisibleChanged += (_, e) =>
             {
                 if (!(bool)e.NewValue) return;
@@ -44,6 +47,25 @@ namespace HoyoWidget.UI
         }
 
         public event Action? LayoutChanged;
+
+        /// <summary>True while the card is shown in front of everything (tray double-click).</summary>
+        public bool IsRaised { get; private set; }
+
+        /// <summary>Shows the card in front of every other window until <see cref="Lower"/>.</summary>
+        public void Raise()
+        {
+            if (!_w.IsVisible) return;
+            IsRaised = true;
+            NativeMethods.BringToFront(new WindowInteropHelper(_w).Handle);
+        }
+
+        /// <summary>Sends the card back to desktop level.</summary>
+        public void Lower()
+        {
+            if (!IsRaised) return;
+            IsRaised = false;
+            NativeMethods.ReturnToDesktop(new WindowInteropHelper(_w).Handle);
+        }
 
         public bool Pinned
         {
@@ -85,7 +107,7 @@ namespace HoyoWidget.UI
                 return;
             }
             Save();
-            NativeMethods.SendToBottom(new WindowInteropHelper(_w).Handle);
+            if (!IsRaised) NativeMethods.SendToBottom(new WindowInteropHelper(_w).Handle);
         }
 
         private void Save()

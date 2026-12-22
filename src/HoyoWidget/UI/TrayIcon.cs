@@ -4,7 +4,7 @@ using Forms = System.Windows.Forms;
 
 namespace HoyoWidget.UI
 {
-    /// <summary>Tray icon: shows the app is running. Menu = Settings, Exit.</summary>
+    /// <summary>Tray icon: shows the app is running. Menu = Settings, Exit. Double-click = show the cards in front.</summary>
     public sealed class TrayIcon : IDisposable
     {
         private readonly Forms.NotifyIcon _icon;
@@ -23,7 +23,7 @@ namespace HoyoWidget.UI
                 ContextMenuStrip = menu,
                 Visible = true
             };
-            _icon.DoubleClick += (_, __) => SettingsRequested?.Invoke();
+            _icon.DoubleClick += (_, __) => ShowCardsRequested?.Invoke();
         }
 
         /// <summary>Shows a Windows notification (appears as a toast on Windows 10/11).</summary>
@@ -36,6 +36,7 @@ namespace HoyoWidget.UI
         }
 
         public event Action? SettingsRequested;
+        public event Action? ShowCardsRequested;
         public event Action? ExitRequested;
 
         public void Dispose()

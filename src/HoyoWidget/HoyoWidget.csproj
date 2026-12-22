@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>HoyoWidget</AssemblyName>
     <RootNamespace>HoyoWidget</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.2</Version>
     <Product>HoyoWidget</Product>
     <Description>Unofficial desktop widget for HoYoLAB real-time notes. Not affiliated with HoYoverse.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

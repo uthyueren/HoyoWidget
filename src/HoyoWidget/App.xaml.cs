@@ -62,6 +62,9 @@ namespace HoyoWidget
             var iconStream = GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))?.Stream;
             _tray = new TrayIcon(iconStream != null ? new System.Drawing.Icon(iconStream) : System.Drawing.SystemIcons.Application);
             _tray.SettingsRequested += ShowSettings;
+            _tray.ShowCardsRequested += RaiseCards;
+            // Clicking any other app sends raised cards back behind everything.
+            Deactivated += (_, __) => LowerCards();
             _tray.ExitRequested += ExitApp;
 
             _notifier = new NotificationService(_settings, g => _data.State(g));
@@ -417,6 +420,61 @@ namespace HoyoWidget
             {
                 _data?.Start(); // restart loop with the new interval / run auto check-in now
             }
+        }
+
+        private IEnumerable<DesktopWidget> VisibleWidgets()
+        {
+            if (_stack != null)
+            {
+                if (_stack.IsVisible) yield return _stack.Widget;
+                yield break;
+            }
+            foreach (var c in _cards.Values)
+                if (c.IsVisible) yield return c.Widget;
+        }
+
+        /// <summary>
+        /// Tray double-click: brings every visible card in front of all windows until the user
+        /// clicks another app. With no cards showing, opens Settings instead.
+        /// </summary>
+        private void RaiseCards()
+        {
+            var widgets = VisibleWidgets().ToList();
+            if (widgets.Count == 0)
+            {
+                ShowSettings();
+                return;
+            }
+            foreach (var w in widgets) w.Raise();
+
+            // Activate one card so a click anywhere else counts as "clicking away" (Deactivated).
+            Window first = _stack != null ? _stack : _cards.Values.First(c => c.IsVisible);
+            first.Activate();
+
+            // Windows can refuse to give us focus. Then watch the foreground window instead:
+            // as soon as the user switches to something else, lower the cards.
+            _raisedOver = NativeMethods.GetForegroundWindow();
+            _raiseWatch ??= new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (_, __) => WatchRaised(), Dispatcher);
+            _raiseWatch.Start();
+        }
+
+        private IntPtr _raisedOver;
+        private DispatcherTimer? _raiseWatch;
+
+        private void WatchRaised()
+        {
+            if (Windows.OfType<Window>().Any(w => w.IsActive))
+            {
+                _raiseWatch?.Stop(); // we have focus: Deactivated will lower the cards
+                return;
+            }
+            if (NativeMethods.GetForegroundWindow() != _raisedOver) LowerCards();
+        }
+
+        private void LowerCards()
+        {
+            _raiseWatch?.Stop();
+            foreach (var w in VisibleWidgets()) w.Lower();
         }
 
         private void ExitApp()

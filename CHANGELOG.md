@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+- Double-click the tray icon to bring your cards in front of every window; click anywhere else and they go back behind your windows. (Settings is in the tray icon's right-click menu.)
+
 ## 0.1.1
 - New **Endgame** section on Medium and Large cards (and Small cards on hover), with stars, best result and a countdown to the next reset:
   - Genshin Impact: Spiral Abyss, Imaginarium Theater, Stygian Onslaught
