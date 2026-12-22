@@ -54,7 +54,9 @@ namespace HoyoWidget.Core
 
     public enum BackgroundKind { Theme, HoyoLabArt, CustomImage }
 
-    public enum LayoutMode { Separate, Stack }
+    public enum LayoutMode { Separate, Stack, Minimal }
+
+    public enum DockSide { Left, Right }
 
     /// <summary>
     /// Fill = cover the whole card (crops); Fit = show the whole picture at the top;
@@ -145,6 +147,21 @@ namespace HoyoWidget.Core
         /// <summary>Windows blur-behind ("glass") cards.</summary>
         public bool Glass { get; set; }
         public bool Animations { get; set; } = true;
+
+        // ---- minimal mode (Layout = Minimal): slim stamina bars, always on top, docked to a screen edge ----
+        public DockSide MinimalSide { get; set; } = DockSide.Right;
+        /// <summary>Saved position of the bar strip (DIPs); its X only picks the monitor, it always snaps to the edge.</summary>
+        public double? MinimalLeft { get; set; }
+        public double? MinimalTop { get; set; }
+        /// <summary>Bar colour per game as "#RRGGBB"; missing = the game's accent colour.</summary>
+        public Dictionary<GameKind, string> MinimalColors { get; set; } = new Dictionary<GameKind, string>();
+
+        // ---- keyboard shortcut (same as double-clicking the tray icon) ----
+        public bool HotkeyEnabled { get; set; } = true;
+        /// <summary>Modifier flags as used by RegisterHotKey: Alt=1, Ctrl=2, Shift=4, Win=8.</summary>
+        public int HotkeyModifiers { get; set; } = 2 | 1;   // Ctrl+Alt
+        /// <summary>Virtual-key code (0x48 = H).</summary>
+        public int HotkeyKey { get; set; } = 0x48;
 
         // ---- reminders (Windows notifications) ----
         public bool NotifyStamina { get; set; } = true;

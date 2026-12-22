@@ -47,7 +47,8 @@ namespace HoyoWidget.HoyoLab
             return null;
         }
 
-        public static bool HasNotes(GameKind game) => game != GameKind.Honkai3;
+        /// <summary>All four games have real-time notes (stamina) on HoYoLAB.</summary>
+        public static bool HasNotes(GameKind game) => true;
     }
 
     public sealed class StatItem
@@ -65,7 +66,7 @@ namespace HoyoWidget.HoyoLab
     public sealed class GameAccount
     {
         public GameAccount(GameKind game, string uid, string region, string nickname, int level,
-            IReadOnlyList<StatItem> stats, string backgroundImage)
+            IReadOnlyList<StatItem> stats, string backgroundImage, string logo = "")
         {
             Game = game;
             Uid = uid;
@@ -74,6 +75,7 @@ namespace HoyoWidget.HoyoLab
             Level = level;
             Stats = stats;
             BackgroundImage = backgroundImage;
+            Logo = logo;
         }
 
         public GameKind Game { get; }
@@ -85,6 +87,9 @@ namespace HoyoWidget.HoyoLab
 
         /// <summary>URL of the user's own Battle Chronicle card art (served by HoYoLAB). May be empty.</summary>
         public string BackgroundImage { get; }
+
+        /// <summary>URL of the game's icon, as HoYoLAB shows it on the account card. May be empty.</summary>
+        public string Logo { get; }
     }
 
     /// <summary>Daily reset times. HoYoverse servers reset at 04:00 server time (fixed offsets, no DST).</summary>

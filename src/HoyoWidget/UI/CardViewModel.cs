@@ -95,6 +95,7 @@ namespace HoyoWidget.UI
             Raise(nameof(ShowLines));
             Raise(nameof(ShowEndgame));
             Raise(nameof(ShowCheckInRow));
+            Raise(nameof(ShowVerifyRow));
             Raise(nameof(ShowProfileSection));
             Raise(nameof(ShowSmallCheckIn));
             Raise(nameof(ShowFooter));
@@ -176,7 +177,8 @@ namespace HoyoWidget.UI
         public bool ShowDetailStamina => HasStamina && ShowDetails;
         public bool ShowLines => HasContent && ShowDetails && (PendingLines.Count + DoneLines.Count) > 0;
         public bool ShowEndgame => HasContent && ShowDetails && EndgameRows.Count > 0;
-        public bool ShowCheckInRow => HasContent && ShowDetails && _state?.CheckIn != null && !_state.CheckIn.IsSigned;
+        public bool ShowCheckInRow => HasContent && ShowDetails && _state?.CheckIn != null && !_state.CheckIn.IsSigned
+                                      && _state.Verify != VerifyTarget.CheckIn;
         public bool ShowSmallCheckIn => HasContent && IsSmall && _state?.CheckIn != null;
         public bool ShowProfileSection => HasContent && ShowProfile && Stats.Count > 0;
         public bool IsBusy => _state?.Busy == true;
@@ -195,6 +197,9 @@ namespace HoyoWidget.UI
         public string FullAtShort { get; private set; } = string.Empty;
         public string ResetText { get; private set; } = string.Empty;
 
+        // Last values the card was told about, so the per-second tick only notifies real changes.
+        private string? _lastFullAt, _lastFullIn, _lastFullShort;
+
         // ================= profile =================
 
         public string ProfileHeader
@@ -212,6 +217,14 @@ namespace HoyoWidget.UI
         // ================= check-in =================
 
         public bool IsCheckedIn => _state?.CheckIn?.IsSigned == true;
+
+        // ================= verification (captcha) =================
+
+        public bool NeedsVerification => !NeedsLogin && _state != null && _state.Verify != VerifyTarget.None;
+        public bool ShowVerifyRow => HasContent && ShowDetails && NeedsVerification;
+        public string VerifyText => _state?.Verify == VerifyTarget.CheckIn
+            ? "HoYoLAB wants a captcha to check in"
+            : "HoYoLAB wants a quick verification";
         public bool CanCheckIn => HasContent && _state?.CheckIn != null && !_state.CheckIn.IsSigned && !IsBusy;
         public string CheckInText
         {
@@ -319,16 +332,26 @@ namespace HoyoWidget.UI
                     FullAtText = "Full at " + FullAtShort;
                     FullInText = "in " + Duration(st.FullAt - now);
                 }
-                Raise(nameof(FullAtText));
-                Raise(nameof(FullInText));
-                Raise(nameof(FullAtShort));
+                if (FullAtText != _lastFullAt || FullInText != _lastFullIn || FullAtShort != _lastFullShort)
+                {
+                    _lastFullAt = FullAtText;
+                    _lastFullIn = FullInText;
+                    _lastFullShort = FullAtShort;
+                    Raise(nameof(FullAtText));
+                    Raise(nameof(FullInText));
+                    Raise(nameof(FullAtShort));
+                }
             }
 
             var acct = _state?.Account;
             if (acct != null)
             {
-                ResetText = "Daily reset in " + Duration(ServerTime.NextReset(now, acct.Region) - now);
-                Raise(nameof(ResetText));
+                var reset = "Daily reset in " + Duration(ServerTime.NextReset(now, acct.Region) - now);
+                if (reset != ResetText)
+                {
+                    ResetText = reset;
+                    Raise(nameof(ResetText));
+                }
             }
             foreach (var row in EndgameRows) row.Tick(now);
 

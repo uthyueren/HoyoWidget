@@ -29,6 +29,8 @@ namespace HoyoWidget.HoyoLab
             "https://bbs-api-os.hoyolab.com/game_record/genshin/api/dailyNote?server={0}&role_id={1}";
         public const string StarRailNotes =
             "https://bbs-api-os.hoyolab.com/game_record/hkrpg/api/note?server={0}&role_id={1}";
+        public const string Honkai3Notes =
+            "https://bbs-api-os.hoyolab.com/game_record/honkai3rd/api/note?server={0}&role_id={1}";
         public const string ZzzNotes =
             "https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/note?server={0}&role_id={1}";
 
@@ -36,6 +38,17 @@ namespace HoyoWidget.HoyoLab
         public const string GenshinRecord = "https://bbs-api-os.hoyolab.com/game_record/genshin/api/";
         public const string StarRailRecord = "https://bbs-api-os.hoyolab.com/game_record/hkrpg/api/";
         public const string ZzzRecord = "https://sg-act-nap-api.hoyolab.com/event/game_record_zzz/api/zzz/";
+
+        // HoYoLAB pages a player opens to complete a verification (captcha) themselves.
+        public const string BattleChroniclePage = "https://act.hoyolab.com/app/community-game-records-sea/index.html";
+
+        public static string CheckInPage(GameKind game) => game switch
+        {
+            GameKind.Genshin => "https://act.hoyolab.com/ys/event/signin-sea-v3/index.html?act_id=e202102251931481",
+            GameKind.StarRail => "https://act.hoyolab.com/bbs/event/signin/hkrpg/index.html?act_id=e202303301540311",
+            GameKind.Zzz => "https://act.hoyolab.com/bbs/event/signin/zzz/e202406031448091.html?act_id=e202406031448091",
+            _ => "https://act.hoyolab.com/bbs/event/signin-bh3/index.html?act_id=e202110291205111",
+        };
 
         public static CheckInEndpoint CheckIn(GameKind game)
         {

@@ -88,7 +88,7 @@ namespace HoyoWidget.HoyoLab
                 }
 
                 result.Add(new GameAccount(game.Value, Str(item, "game_role_id"), Str(item, "region"),
-                    Str(item, "nickname"), Int(item, "level"), stats, Str(item, "background_image")));
+                    Str(item, "nickname"), Int(item, "level"), stats, Str(item, "background_image"), Str(item, "logo")));
             }
             return result;
         }
@@ -103,6 +103,7 @@ namespace HoyoWidget.HoyoLab
                 case GameKind.Genshin: template = Endpoints.GenshinNotes; break;
                 case GameKind.StarRail: template = Endpoints.StarRailNotes; break;
                 case GameKind.Zzz: template = Endpoints.ZzzNotes; break;
+                case GameKind.Honkai3: template = Endpoints.Honkai3Notes; break;
                 default: return null;
             }
 
@@ -114,6 +115,7 @@ namespace HoyoWidget.HoyoLab
             {
                 case GameKind.Genshin: return ParseGenshin(data, now);
                 case GameKind.StarRail: return ParseStarRail(data, now);
+                case GameKind.Honkai3: return ParseHonkai3(data, now);
                 default: return ParseZzz(data, now);
             }
         }
@@ -325,6 +327,64 @@ namespace HoyoWidget.HoyoLab
                     await Try(Endpoints.ZzzRecord + "hadal_mem_detail_v2?schedule_type=1&region=" + Uri.EscapeDataString(account.Region)
                               + "&uid=" + Uri.EscapeDataString(account.Uid), d => ParseDeadlyAssault(d, offset)).ConfigureAwait(true);
                     break;
+                case GameKind.Honkai3:
+                    // HI3's notes carry the endgame progress too, with each mode's end time.
+                    await Try(string.Format(CultureInfo.InvariantCulture, Endpoints.Honkai3Notes, account.Region, account.Uid),
+                        d => { list.AddRange(ParseHonkai3Endgame(d)); return null; }).ConfigureAwait(true);
+                    break;
+            }
+            return list;
+        }
+
+        internal static GameNotes ParseHonkai3(JsonElement d, DateTimeOffset now)
+        {
+            // HI3 stamina comes back 1 every 6 minutes.
+            var stamina = new StaminaInfo("Stamina", Int(d, "current_stamina"), Int(d, "max_stamina"),
+                now.AddSeconds(Int(d, "stamina_recover_time")), TimeSpan.FromMinutes(6));
+            var lines = new List<NoteLine>();
+            int train = Int(d, "current_train_score"), trainMax = Int(d, "max_train_score");
+            if (trainMax > 0)
+                lines.Add(new NoteLine("Daily Training", train + "/" + trainMax, train >= trainMax, Glyphs.List, isDaily: true));
+            return new GameNotes(stamina, lines, now);
+        }
+
+        internal static List<EndgameInfo> ParseHonkai3Endgame(JsonElement d)
+        {
+            var list = new List<EndgameInfo>();
+            static DateTimeOffset? EndOf(JsonElement e)
+            {
+                var s = Str(e, "schedule_end");
+                return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var t) && t > 0
+                    ? DateTimeOffset.FromUnixTimeSeconds(t) : (DateTimeOffset?)null;
+            }
+
+            // Abyss: Superstring Dimension when it's open, otherwise the lower-level Abyss (reward count).
+            if (d.TryGetProperty("ultra_endless", out var ue) && Bool(ue, "is_open"))
+            {
+                int score = Int(ue, "challenge_score");
+                list.Add(new EndgameInfo("Superstring Dimension", score > 0 ? "Score " + score.ToString("N0", CultureInfo.InvariantCulture) : "Not attempted",
+                    EndOf(ue), false));
+            }
+            else if (d.TryGetProperty("greedy_endless", out var ge) && Bool(ge, "is_open"))
+            {
+                int cur = Int(ge, "cur_reward"), max = Int(ge, "max_reward");
+                list.Add(new EndgameInfo("Abyss", cur + "/" + max + " rewards", EndOf(ge), max > 0 && cur >= max));
+            }
+
+            if (d.TryGetProperty("battle_field", out var bf) && Bool(bf, "is_open"))
+            {
+                int cur = Int(bf, "cur_reward"), max = Int(bf, "max_reward");
+                int sss = Int(bf, "cur_sss_reward"), sssMax = Int(bf, "max_sss_reward");
+                var text = cur + "/" + max + " rewards" + (sssMax > 0 ? " · SSS " + sss + "/" + sssMax : string.Empty);
+                list.Add(new EndgameInfo("Memorial Arena", text, EndOf(bf), max > 0 && cur >= max));
+            }
+
+            if (d.TryGetProperty("god_war", out var gw) && Bool(gw, "is_open"))
+            {
+                int cur = Int(gw, "cur_reward"), max = Int(gw, "max_reward");
+                list.Add(new EndgameInfo("Elysian Realm",
+                    cur.ToString("N0", CultureInfo.InvariantCulture) + "/" + max.ToString("N0", CultureInfo.InvariantCulture) + " points",
+                    EndOf(gw), max > 0 && cur >= max));
             }
             return list;
         }

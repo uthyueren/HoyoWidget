@@ -6,6 +6,9 @@ using HoyoWidget.HoyoLab;
 
 namespace HoyoWidget.Core
 {
+    /// <summary>Where HoYoLAB wants the player to complete a verification (captcha).</summary>
+    public enum VerifyTarget { None, CheckIn, BattleChronicle }
+
     public sealed class GameState
     {
         public GameState(GameKind game) => Game = game;
@@ -22,6 +25,9 @@ namespace HoyoWidget.Core
         public HoyoLabErrorKind? ErrorKind { get; set; }
         public DateTimeOffset? LastSuccess { get; set; }
         public bool Busy { get; set; }
+
+        /// <summary>HoYoLAB asked for a captcha; the player completes it on the HoYoLAB page itself.</summary>
+        public VerifyTarget Verify { get; set; }
     }
 
     /// <summary>
@@ -187,12 +193,15 @@ namespace HoyoWidget.Core
                 state.Error = null;
                 state.ErrorKind = null;
                 state.LastSuccess = DateTimeOffset.Now;
+                // Notes loaded again, so any records check is done; a check-in one lasts until checked in.
+                if (state.Verify == VerifyTarget.BattleChronicle || state.CheckIn?.IsSigned == true) state.Verify = VerifyTarget.None;
             }
             catch (HoyoLabException ex)
             {
                 state.Error = FriendlyMessage(ex);
                 state.ErrorKind = ex.Kind;
                 if (ex.Kind == HoyoLabErrorKind.NotLoggedIn) SessionExpired = true;
+                if (ex.Kind == HoyoLabErrorKind.VerificationRequired) state.Verify = VerifyTarget.BattleChronicle;
             }
         }
 
@@ -216,6 +225,11 @@ namespace HoyoWidget.Core
             catch (HoyoLabException ex)
             {
                 if (ex.Kind == HoyoLabErrorKind.NotLoggedIn) SessionExpired = true;
+                if (ex.Kind == HoyoLabErrorKind.VerificationRequired)
+                {
+                    state.Verify = VerifyTarget.CheckIn;
+                    return null; // the card shows the Verify button instead of an error
+                }
                 return FriendlyMessage(ex);
             }
             finally
@@ -249,8 +263,15 @@ namespace HoyoWidget.Core
                 {
                     state.Error = FriendlyMessage(ex);
                     state.ErrorKind = ex.Kind;
-                    // Captcha: mark the day as attempted so we don't hammer HoYoLAB.
-                    if (ex.Kind == HoyoLabErrorKind.VerificationRequired) _settings.LastCheckInDay[state.Game] = today;
+                    // Captcha: mark the day as attempted so we don't hammer HoYoLAB, and let the
+                    // player check in on the HoYoLAB page (where they can complete the captcha).
+                    if (ex.Kind == HoyoLabErrorKind.VerificationRequired)
+                    {
+                        _settings.LastCheckInDay[state.Game] = today;
+                        state.Verify = VerifyTarget.CheckIn;
+                        state.Error = null;
+                        state.ErrorKind = null;
+                    }
                 }
             }
             SettingsStore.Save(_settings);
@@ -271,7 +292,7 @@ namespace HoyoWidget.Core
             switch (ex.Kind)
             {
                 case HoyoLabErrorKind.NotLoggedIn: return "HoYoLAB session expired. Log in again.";
-                case HoyoLabErrorKind.VerificationRequired: return "HoYoLAB wants a captcha. Open HoYoLAB once, then refresh.";
+                case HoyoLabErrorKind.VerificationRequired: return "HoYoLAB wants a quick verification. Click Verify.";
                 case HoyoLabErrorKind.PrivateData: return "Battle Chronicle is private. Turn on Real-Time Notes in HoYoLAB privacy settings.";
                 case HoyoLabErrorKind.Network: return ex.Message;
                 default: return "HoYoLAB changed something: " + ex.Message;

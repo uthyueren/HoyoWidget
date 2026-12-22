@@ -31,9 +31,7 @@
                 <Rectangle.RenderTransform>
                     <ScaleTransform ScaleX="1.04" ScaleY="1.04" />
                 </Rectangle.RenderTransform>
-                <Rectangle.Effect>
-                    <BlurEffect Radius="{Binding Blur}" KernelType="Gaussian" RenderingBias="Performance" />
-                </Rectangle.Effect>
+                <!-- Blur effect is set in code, and only when Blur > 0 -->
             </Rectangle>
             <Rectangle Fill="Black" Opacity="{Binding Dim}"
                        Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
@@ -66,7 +64,7 @@
                 Background="{Binding AccentBrush}" CornerRadius="0,0,3,3" IsHitTestVisible="False" />
 
         <!-- ===== Content ===== -->
-        <StackPanel x:Name="Content" Margin="18,16,18,14">
+        <StackPanel x:Name="CardContent" Margin="18,16,18,14">
 
             <!-- Header -->
             <Grid x:Name="HeaderRow">
@@ -88,6 +86,8 @@
                         <ToggleButton x:Name="PinButton" Style="{StaticResource IconToggle}" Content="&#xE718;"
                                       ToolTip="Pin (lock position)" Click="Pin_Click" />
                         <Button Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="More" Click="Menu_Click" />
+                        <Button x:Name="MinimizeButton" Style="{StaticResource IconButton}" Content="&#xE921;" Visibility="Collapsed"
+                                ToolTip="Back to the bars" Click="Minimize_Click" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -199,6 +199,21 @@
                 </StackPanel>
                 <Button Grid.Column="1" Content="Check in" Style="{StaticResource AccentButton}"
                         Visibility="{Binding CanCheckIn, Converter={StaticResource BoolToVis}}" Click="CheckIn_Click" />
+            </Grid>
+
+            <!-- Verification (captcha): the player completes it on the HoYoLAB page -->
+            <Grid Margin="0,8,0,0" Visibility="{Binding ShowVerifyRow, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="12" Width="22"
+                               Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding VerifyText}" Style="{StaticResource Body}" TextWrapping="Wrap" MaxWidth="190" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Verify" Style="{StaticResource AccentButton}" Click="Verify_Click"
+                        ToolTip="Opens the HoYoLAB page so you can complete the check yourself" />
             </Grid>
 
             <!-- Done pills -->

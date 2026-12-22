@@ -37,7 +37,7 @@ namespace HoyoWidget.UI
 
         public static ImageSource? LoadFile(string? path) => LoadFile(path, out _);
 
-        public static ImageSource? LoadFile(string? path, out string? error)
+        public static ImageSource? LoadFile(string? path, out string? error, int decodeWidth = 720)
         {
             error = null;
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
@@ -53,7 +53,7 @@ namespace HoyoWidget.UI
                 img.BeginInit();
                 img.CacheOption = BitmapCacheOption.OnLoad;
                 img.StreamSource = new MemoryStream(bytes);
-                img.DecodePixelWidth = 720;
+                img.DecodePixelWidth = decodeWidth; // decode only as big as it is shown
                 img.EndInit();
                 img.Freeze();
                 return img;
@@ -71,17 +71,17 @@ namespace HoyoWidget.UI
         /// Returns the cached art for a URL, downloading it once. If Windows can't decode the file
         /// (for example WebP without the codec), asks HoYoLAB's image CDN for a PNG copy instead.
         /// </summary>
-        public static async Task<ImageSource?> LoadArtAsync(string? url)
+        public static async Task<ImageSource?> LoadArtAsync(string? url, int decodeWidth = 720)
         {
-            var img = await LoadArtCoreAsync(url).ConfigureAwait(true);
+            var img = await LoadArtCoreAsync(url, decodeWidth).ConfigureAwait(true);
             if (img != null || url == null || url.Contains('?')) return img;
-            var png = await LoadArtCoreAsync(url + "?x-oss-process=image/format,png").ConfigureAwait(true);
+            var png = await LoadArtCoreAsync(url + "?x-oss-process=image/format,png", decodeWidth).ConfigureAwait(true);
             if (png != null) Errors.Remove(url);
             else if (LastError(url + "?x-oss-process=image/format,png") is string e2) Errors[url] = LastError(url) + " PNG fallback: " + e2;
             return png;
         }
 
-        private static async Task<ImageSource?> LoadArtCoreAsync(string? url)
+        private static async Task<ImageSource?> LoadArtCoreAsync(string? url, int decodeWidth)
         {
             if (string.IsNullOrWhiteSpace(url))
             {
@@ -132,7 +132,7 @@ namespace HoyoWidget.UI
                 }
             }
 
-            var img = LoadFile(file, out var error);
+            var img = LoadFile(file, out var error, decodeWidth);
             if (img == null)
             {
                 Errors[url] = error ?? "Couldn't open the art.";

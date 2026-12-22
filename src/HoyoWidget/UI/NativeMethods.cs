@@ -39,6 +39,16 @@ namespace HoyoWidget.UI
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style));
         }
 
+        private const long WS_EX_NOACTIVATE = 0x08000000L;
+
+        /// <summary>Clicking the window never activates it, so it can't take focus from a game.</summary>
+        public static void MakeNoActivate(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            long style = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(style | WS_EX_NOACTIVATE));
+        }
+
         /// <summary>Puts the window at the bottom of the z-order, just above the desktop.</summary>
         public static void SendToBottom(IntPtr hwnd)
         {

@@ -35,6 +35,7 @@ namespace HoyoWidget.UI
             View.RefreshClicked += OnRefresh;
             View.LoginClicked += () => LoginRequested?.Invoke();
             View.CheckInClicked += () => CheckInRequested?.Invoke(Game);
+            View.VerifyClicked += () => VerifyRequested?.Invoke(Game);
             View.MenuRequested += v => MenuRequested?.Invoke(this, v);
             Widget.LayoutChanged += () => LayoutChanged?.Invoke();
         }
@@ -46,6 +47,7 @@ namespace HoyoWidget.UI
         public event Action? LoginRequested;
         public event Action<GameKind>? RefreshRequested;
         public event Action<GameKind>? CheckInRequested;
+        public event Action<GameKind>? VerifyRequested;
         public event Action<CardWindow, CardView>? MenuRequested;
         public event Action? LayoutChanged;
 

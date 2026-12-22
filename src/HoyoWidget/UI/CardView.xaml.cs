@@ -45,6 +45,7 @@ namespace HoyoWidget.UI
             // The whole widget window counts as hover (tab strip, glass edges around a Small card).
             Loaded += (_, __) =>
             {
+                ApplyRenderCaches();
                 var host = Window.GetWindow(this);
                 if (host == null || _hostHooked) return;
                 _hostHooked = true;
@@ -166,6 +167,9 @@ namespace HoyoWidget.UI
         {
             if (_vm == null) return;
             HeaderRow.Effect = _vm.HasImage ? TextShadow : null;
+            Picture.Effect = _vm.HasImage && _vm.Blur > 0.5
+                ? new BlurEffect { Radius = _vm.Blur, KernelType = KernelType.Gaussian, RenderingBias = RenderingBias.Performance }
+                : null;
             UpdateFrost();
 
             if (!_vm.HasImage || !_vm.FitWhole || Root.ActualHeight <= 0)
@@ -209,12 +213,19 @@ namespace HoyoWidget.UI
             {
                 if (full && AnimationsEnabled)
                 {
-                    glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(0.15, 0.95, TimeSpan.FromSeconds(1.1))
+                    // Pulse a few times to catch the eye, then stay lit: an endless animation
+                    // would keep redrawing the card (and use CPU) for as long as stamina is full.
+                    var pulse = new DoubleAnimation(0.15, 0.95, TimeSpan.FromSeconds(1.1))
                     {
                         AutoReverse = true,
-                        RepeatBehavior = RepeatBehavior.Forever,
-                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                    });
+                        RepeatBehavior = new RepeatBehavior(4),
+                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+                        FillBehavior = FillBehavior.Stop
+                    };
+                    var target = glow;
+                    pulse.Completed += (_, __) => { if (_pulsing) target.Opacity = 0.7; };
+                    glow.Opacity = 0.7;
+                    glow.BeginAnimation(DropShadowEffect.OpacityProperty, pulse);
                 }
                 else
                 {
@@ -222,6 +233,24 @@ namespace HoyoWidget.UI
                     glow.Opacity = full ? 0.7 : 0;
                 }
             }
+        }
+
+        /// <summary>
+        /// The background (picture, blurs, tint) and the frosted panel only change when the look or
+        /// size changes, so they're drawn once into a bitmap and reused. Without this, every text
+        /// update on the card redraws the blurs too.
+        /// </summary>
+        private void ApplyRenderCaches()
+        {
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            BgHost.CacheMode = new BitmapCache(scale) { SnapsToDevicePixels = true };
+            Frost.CacheMode = new BitmapCache(scale) { SnapsToDevicePixels = true };
+        }
+
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            ApplyRenderCaches();
         }
 
         private void UpdateClip()
@@ -295,6 +324,27 @@ namespace HoyoWidget.UI
         private void Menu_Click(object sender, RoutedEventArgs e) => MenuRequested?.Invoke(this);
         private void Login_Click(object sender, RoutedEventArgs e) => LoginClicked?.Invoke();
         private void CheckIn_Click(object sender, RoutedEventArgs e) => CheckInClicked?.Invoke();
+
+        private void Verify_Click(object sender, RoutedEventArgs e) => VerifyClicked?.Invoke();
+
+        private void Minimize_Click(object sender, RoutedEventArgs e) => MinimizeClicked?.Invoke();
+
+        public event Action? MinimizeClicked;
+
+        /// <summary>
+        /// Card opened from a minimal-mode bar: shows a minimize button (back to the bars)
+        /// instead of the pin, since this card isn't placed on the desktop.
+        /// </summary>
+        public bool PopupMode
+        {
+            set
+            {
+                MinimizeButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+                PinButton.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
+        public event Action? VerifyClicked;
     }
 
     public sealed class BoolToTextConverter : IValueConverter

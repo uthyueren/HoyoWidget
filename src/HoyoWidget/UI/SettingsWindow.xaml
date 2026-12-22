@@ -69,9 +69,39 @@
                     </Expander.Header>
                     <StackPanel>
                         <TextBlock Text="Layout" Style="{StaticResource RowTitle}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <RadioButton x:Name="LayoutSeparate" Content="One card per game" GroupName="layout" Style="{StaticResource Segment}" />
-                            <RadioButton x:Name="LayoutStack" Content="One card with tabs" GroupName="layout" Style="{StaticResource Segment}" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <RadioButton x:Name="LayoutSeparate" Content="One card per game" GroupName="layout" Style="{StaticResource Segment}" Margin="0,0,6,6" />
+                            <RadioButton x:Name="LayoutStack" Content="One card with tabs" GroupName="layout" Style="{StaticResource Segment}" Margin="0,0,6,6" />
+                            <RadioButton x:Name="LayoutMinimal" Content="Minimal bars" GroupName="layout" Style="{StaticResource Segment}" Margin="0,0,6,6" />
+                        </WrapPanel>
+
+                        <!-- Preview of the chosen layout (hovering another option previews it) -->
+                        <Border Height="210" Margin="0,4,0,4" CornerRadius="10" Background="#FF101217"
+                                BorderBrush="{StaticResource DlgSectionBorder}" BorderThickness="1" Padding="10">
+                            <Grid>
+                                <Image x:Name="LayoutPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="LayoutPreviewLabel" Style="{StaticResource RowHint}" Margin="0"
+                                           HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Minimal mode options -->
+                        <StackPanel x:Name="MinimalPanel" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,10"
+                                       Text="A slim bar per game with its stamina under it, always on top and stuck to the edge of your screen. Drag it up or down; right-click it for options." />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Stick to" Style="{StaticResource RowTitle}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <RadioButton x:Name="DockLeft" Content="Left edge" GroupName="dock" Style="{StaticResource Segment}" />
+                                    <RadioButton x:Name="DockRight" Content="Right edge" GroupName="dock" Style="{StaticResource Segment}" Margin="0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="Bar colours" Style="{StaticResource RowTitle}" Margin="0,14,0,8" />
+                            <StackPanel x:Name="BarColorsPanel" />
                         </StackPanel>
                         <Border Style="{StaticResource RowDivider}" />
                         <CheckBox x:Name="GlassBox" Style="{StaticResource Switch}">
@@ -122,6 +152,23 @@
                         <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}">
                             <TextBlock Text="Start with Windows" Style="{StaticResource RowTitle}" />
                         </CheckBox>
+                        <Border Style="{StaticResource RowDivider}" />
+                        <CheckBox x:Name="HotkeyBox" Style="{StaticResource Switch}">
+                            <StackPanel>
+                                <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Brings the cards in front of everything (in minimal mode: hides or shows the bars), like double-clicking the tray icon" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ShortcutBox" Style="{StaticResource DlgTextBox}" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                                     Cursor="Hand" ToolTip="Click here, then press the keys you want" />
+                            <TextBlock x:Name="ShortcutHint" Grid.Column="1" Style="{StaticResource RowHint}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                       Text="Click the box, then press keys" />
+                        </Grid>
                     </StackPanel>
                 </Expander>
 

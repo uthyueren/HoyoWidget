@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3
+- **Honkai Impact 3rd stamina and endgame**: the HI3 card now shows Stamina with its countdown, Daily Training, and this period's Superstring Dimension score, Memorial Arena rewards and Elysian Realm points with a countdown to each reset. HI3 also gets a minimal bar, a tray tooltip line and stamina reminders
+- **Minimal mode**: a slim stamina bar per game, each in its own box with the game's icon and the number under it. Always on top, stuck to the left or right edge of your screen, and it never takes focus from a game. Click a game's box to open its full card; the card's minimize button puts it back.
+- Pick each game's bar colour in Settings
+- **Layout previews** in Settings: see what each layout looks like before switching
+- **Keyboard shortcut** (Ctrl+Alt+H by default, changeable in Settings): brings the cards to the front, or hides/shows the minimal bars
+- **Tray icon tooltip**: hover the tray icon to see every game's stamina
+- **Captcha help**: when HoYoLAB asks for a verification, the card shows a Verify button that opens the HoYoLAB page so you can complete it yourself
+- **Restart to update**: when a new version has downloaded, you get a notification and a "Restart to update" item in the tray menu; it also checks for updates every 12 hours
+- Settings, Customize and Login windows now open in front of everything
+- Much lighter on CPU (near 0% when idle, even with stamina full) and less memory
+
 ## 0.1.2
 - Double-click the tray icon to bring your cards in front of every window; click anywhere else and they go back behind your windows. (Settings is in the tray icon's right-click menu.)
 

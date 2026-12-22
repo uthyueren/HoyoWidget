@@ -39,6 +39,7 @@ namespace HoyoWidget.UI
             View.RefreshClicked += OnRefresh;
             View.LoginClicked += () => LoginRequested?.Invoke();
             View.CheckInClicked += () => CheckInRequested?.Invoke(Selected.Game);
+            View.VerifyClicked += () => VerifyRequested?.Invoke(Selected.Game);
             View.MenuRequested += v => MenuRequested?.Invoke(this, v);
             Widget.LayoutChanged += () => LayoutChanged?.Invoke();
             Tabs.MouseLeftButtonDown += (_, e) => Widget.BeginDrag(e);
@@ -50,6 +51,7 @@ namespace HoyoWidget.UI
         public event Action? LoginRequested;
         public event Action<GameKind>? RefreshRequested;
         public event Action<GameKind>? CheckInRequested;
+        public event Action<GameKind>? VerifyRequested;
         public event Action<StackWindow, CardView>? MenuRequested;
         public event Action? LayoutChanged;
 

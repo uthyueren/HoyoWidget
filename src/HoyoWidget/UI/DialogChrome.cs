@@ -14,8 +14,23 @@ namespace HoyoWidget.UI
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE_OLD = 19; // Windows 10 before 20H1
 
+        /// <summary>
+        /// Puts a dialog in front of every window, including other apps and the always-on-top
+        /// minimal bars. Windows often refuses to let a tray app take focus, so the dialog is made
+        /// topmost while it appears and then returned to normal stacking.
+        /// </summary>
+        public static void BringToFront(Window w)
+        {
+            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+            w.Topmost = true;
+            w.Activate();
+            w.Dispatcher.BeginInvoke(new Action(() => w.Topmost = false), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
         public static void Apply(Window w)
         {
+            w.ShowInTaskbar = true;
+            w.ContentRendered += (_, __) => BringToFront(w);
             w.SourceInitialized += (_, __) =>
             {
                 var hwnd = new WindowInteropHelper(w).Handle;

@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>HoyoWidget</AssemblyName>
     <RootNamespace>HoyoWidget</RootNamespace>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <Product>HoyoWidget</Product>
     <Description>Unofficial desktop widget for HoYoLAB real-time notes. Not affiliated with HoYoverse.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -34,6 +34,8 @@
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <!-- Layout previews shown in Settings (UI only, no HoYoverse art) -->
+    <Resource Include="Assets\preview-*.png" />
   </ItemGroup>
 
 </Project>
